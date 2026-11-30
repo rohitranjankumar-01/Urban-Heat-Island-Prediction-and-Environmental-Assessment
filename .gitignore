@@ -14,8 +14,8 @@ build/
 .ipynb_checkpoints/
 */.ipynb_checkpoints/
 
-# Streamlit secrets & local overrides
-.streamlit/secrets.toml
+# Streamlit local config & secrets
+.streamlit/
 
 # Testing & Type Checking
 .pytest_cache/
