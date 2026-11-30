@@ -33,22 +33,29 @@ pages = [
     ),
     st.Page(
         "app_pages/dashboard.py",
-        title="Interactive UHI Predictor & EDA Dashboard",
+        title="Environmental Data Explorer (EDA)",
         icon=":material/public:",
-        help="Filter the 50-city environmental dataset, track heat mortality equity, and run live greening simulations.",
+        help="Filter the 50-city environmental dataset and track heat mortality equity & surveillance gaps.",
+    ),
+    st.Page(
+        "app_pages/simulator.py",
+        title="Live UHI Predictor & Policy Simulator",
+        icon=":material/tune:",
+        help="Enter custom values or load a city baseline to predict LST anomalies and simulate greening policies.",
     ),
 ]
 
 current_page = st.navigation(pages, position="sidebar")
 
 with st.sidebar:
-    st.divider()
-    st.markdown("**Global Dataset Status**")
-    st.badge("550 Global Records | 2015–2025 | 5 Models", icon=":material/database:", color="orange")
-    st.caption(
-        f"{df['city'].nunique()} global cities • {df['climate_zone'].nunique()} Köppen-Geiger zones • "
-        f"Best Test R²: {artifacts['metrics_df'].iloc[0]['R² Score']:.4f}"
-    )
+    st.space("small")
+    with st.container(border=True):
+        st.markdown("**Global Dataset Status**")
+        st.badge("550 Global Records | 2015–2025 | 5 Models", icon=":material/database:", color="orange")
+        st.caption(
+            f"{df['city'].nunique()} global cities • {df['climate_zone'].nunique()} Köppen-Geiger zones • "
+            f"Best Test R²: {artifacts['metrics_df'].iloc[0]['R² Score']:.4f}"
+        )
 
 st.title(current_page.title, icon=current_page.icon)
 current_page.run()
