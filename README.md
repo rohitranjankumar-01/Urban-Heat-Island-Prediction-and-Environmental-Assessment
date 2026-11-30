@@ -58,6 +58,21 @@ Models were trained on an 80/20 train-test split (440 train, 110 test) using a s
 
 ---
 
+## Interactive Streamlit UI
+
+An interactive multi-page Streamlit demonstration ([app.py](app.py)) is included for exploring the models, dataset, and policy simulations:
+
+- **Overview & Model Benchmark**: Executive KPIs, engineered feature summary, and side-by-side Plotly comparisons across R², RMSE, and MSE.
+- **Model Inspector & Diagnostics**: Tuned GridSearchCV hyperparameters, actual-vs-predicted & residual plots, Decision Tree overfitting comparison, and tree feature importances.
+- **Interactive UHI Predictor & EDA Dashboard**: Filterable 50-city environmental & heat-mortality equity explorer plus a live "What-If" greening simulator.
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+---
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
