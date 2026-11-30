@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+import threading
 from typing import Any
 
+import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import LinearRegression
@@ -17,6 +20,7 @@ from sklearn.svm import SVR
 from sklearn.tree import DecisionTreeRegressor
 
 DATA_FILE = Path(__file__).resolve().parent / "global_urban_heat_island_2015_2025.csv"
+CACHE_FILE = Path(__file__).resolve().parent / ".model_cache.joblib"
 
 NUMERIC_FEATURES = [
     "ndvi_mean",
@@ -77,8 +81,23 @@ def _evaluate_regression(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, flo
     }
 
 
-def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
+def train_all_models(df: pd.DataFrame, use_cache: bool = True) -> dict[str, Any]:
     """Reproduce the notebook preprocessing, GridSearchCV tuning, and evaluation across all 5 models."""
+    data_mtime = DATA_FILE.stat().st_mtime if DATA_FILE.exists() else None
+    if use_cache and CACHE_FILE.exists():
+        try:
+            cached = joblib.load(CACHE_FILE)
+            if (
+                cached.get("data_mtime") == data_mtime
+                and cached.get("sklearn_version") == sklearn.__version__
+            ):
+                return cached["artifacts"]
+        except Exception:
+            pass
+
+    # Only use multiprocessing in the main thread to avoid Windows worker-thread deadlocks
+    cv_jobs = -1 if threading.current_thread() is threading.main_thread() else 1
+
     X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES]
     y = df[TARGET_COL]
 
@@ -120,7 +139,7 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         },
         cv=5,
         scoring="r2",
-        n_jobs=1,
+        n_jobs=cv_jobs,
     )
     dt_cv.fit(X_train_processed, y_train)
     best_dt = dt_cv.best_estimator_
@@ -158,7 +177,7 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         },
         cv=5,
         scoring="r2",
-        n_jobs=1,
+        n_jobs=cv_jobs,
     )
     rf_cv.fit(X_train_processed, y_train)
     best_rf = rf_cv.best_estimator_
@@ -175,7 +194,7 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         },
         cv=5,
         scoring="r2",
-        n_jobs=1,
+        n_jobs=cv_jobs,
     )
     gb_cv.fit(X_train_processed, y_train)
     best_gb = gb_cv.best_estimator_
@@ -191,7 +210,7 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         },
         cv=5,
         scoring="r2",
-        n_jobs=1,
+        n_jobs=cv_jobs,
     )
     svr_cv.fit(X_train_processed, y_train)
     best_svr = svr_cv.best_estimator_
@@ -241,7 +260,7 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         best_gb.feature_importances_, index=all_feature_names
     ).sort_values(ascending=False)
 
-    return {
+    artifacts = {
         "preprocessor": preprocessor,
         "models": models,
         "predictions": predictions,
@@ -256,6 +275,20 @@ def train_all_models(df: pd.DataFrame) -> dict[str, Any]:
         "gb_importances": gb_importances,
         "all_feature_names": all_feature_names,
     }
+    if use_cache:
+        try:
+            joblib.dump(
+                {
+                    "data_mtime": data_mtime,
+                    "sklearn_version": sklearn.__version__,
+                    "artifacts": artifacts,
+                },
+                CACHE_FILE,
+                compress=3,
+            )
+        except Exception:
+            pass
+    return artifacts
 
 
 def predict_uhi(

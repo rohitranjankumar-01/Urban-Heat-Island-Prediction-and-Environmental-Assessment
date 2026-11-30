@@ -38,3 +38,7 @@ desktop.ini
 # Logs & temporary files
 *.log
 *.tmp
+
+# Cached trained model artifacts
+.model_cache.joblib
+*.joblib

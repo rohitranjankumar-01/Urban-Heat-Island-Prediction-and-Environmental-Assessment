@@ -1,3 +1,6 @@
+[browser]
+gatherUsageStats = false
+
 [theme]
 primaryColor = "#D95D39"
 backgroundColor = "#FAFAFA"
